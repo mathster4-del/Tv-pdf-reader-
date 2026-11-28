@@ -1,0 +1,6 @@
+{
+  "name": "TV PDF Reader",
+  "description": "A native Android TV PDF reader with D-pad remote controls, dark-room reading modes, zoom, auto-page turn, and recent document shelf. Created by Garvit Gupta.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

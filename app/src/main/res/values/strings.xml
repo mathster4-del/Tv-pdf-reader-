@@ -1,0 +1,77 @@
+<resources>
+    <string name="app_name">TV PDF Reader</string>
+    <string name="app_tagline">10-Foot Cinema Reading for Android TV</string>
+    <string name="creator_credit">Created by Garvit Gupta</string>
+    <string name="creator_credit_label">About &amp; Remote Guide</string>
+
+    <!-- Home Screen -->
+    <string name="open_pdf_file">Open PDF File</string>
+    <string name="open_pdf_subtitle">Browse storage, Downloads, USB or wireless folders</string>
+    <string name="recent_documents_title">Recent Books &amp; Documents</string>
+    <string name="recent_count_format">%1$d saved</string>
+    <string name="empty_library_title">Your Living Room Library Awaits</string>
+    <string name="empty_library_body">Press OK on Open PDF File to browse PDFs stored on your TV, Downloads, USB drive, or wireless transfer folder. Your reading progress and thumbnails save automatically.</string>
+    <string name="page_progress_format">Page %1$d / %2$d</string>
+    <string name="percent_complete_format">%1$d%%</string>
+    <string name="remove_recent_cd">Remove from recent list</string>
+    <string name="open_document_cd">Open %1$s</string>
+    <string name="hero_illustration_cd">Dark living room TV displaying an illuminated open book</string>
+    <string name="pdf_thumbnail_cd">First page preview of %1$s</string>
+
+    <!-- Reader Screen & HUD -->
+    <string name="reader_page_counter">Page %1$d of %2$d</string>
+    <string name="reader_back_to_library">Library</string>
+    <string name="reader_menu_hint">Press OK / Center for Controls</string>
+    <string name="reader_loading_page">Rendering page…</string>
+    <string name="reader_error_title">Could Not Open Document</string>
+    <string name="reader_error_generic">This PDF could not be accessed. It may have been moved or permission was revoked.</string>
+    <string name="reader_error_return">Return to Library</string>
+    <string name="reader_pdf_page_cd">PDF page %1$d of %2$d</string>
+
+    <!-- HUD Sections -->
+    <string name="hud_section_navigate">Navigate</string>
+    <string name="hud_section_zoom">Zoom</string>
+    <string name="hud_section_reading_mode">Reading Mode</string>
+    <string name="hud_section_auto_turn">Auto-Turn</string>
+    <string name="hud_close">Close HUD</string>
+
+    <!-- Navigation Controls -->
+    <string name="nav_back_10">-10</string>
+    <string name="nav_prev">-1</string>
+    <string name="nav_next">+1</string>
+    <string name="nav_forward_10">+10</string>
+
+    <!-- Zoom Modes -->
+    <string name="zoom_fit_page">Fit Page</string>
+    <string name="zoom_fit_width">Fit Width</string>
+    <string name="zoom_125">125%</string>
+    <string name="zoom_150">150%</string>
+    <string name="zoom_200">200%</string>
+
+    <!-- Reading Modes -->
+    <string name="mode_normal">Normal</string>
+    <string name="mode_night_invert">Night Invert</string>
+    <string name="mode_warm_sepia">Warm Sepia</string>
+
+    <!-- Auto-Turn Intervals -->
+    <string name="auto_turn_off">Off</string>
+    <string name="auto_turn_10s">10s</string>
+    <string name="auto_turn_20s">20s</string>
+    <string name="auto_turn_30s">30s</string>
+    <string name="auto_turn_badge_format">Auto %1$ds</string>
+
+    <!-- Remote Guide & Credits Dialog -->
+    <string name="guide_dialog_title">TV Remote Controls &amp; Credits</string>
+    <string name="guide_key_next_prev">Left / Right or Up / Down</string>
+    <string name="guide_desc_next_prev">Turn pages (or scroll smoothly when zoomed in)</string>
+    <string name="guide_key_ok">OK / Center / Enter</string>
+    <string name="guide_desc_ok">Show or hide the reading HUD menu</string>
+    <string name="guide_key_back">Back</string>
+    <string name="guide_desc_back">Close HUD overlay or save page &amp; return home</string>
+    <string name="guide_key_media">Media Next / Previous</string>
+    <string name="guide_desc_media">Instant page turn anytime</string>
+    <string name="credits_role_title">Creator</string>
+    <string name="credits_author_name">Garvit Gupta</string>
+    <string name="credits_engine_note">Powered by native Android PdfRenderer — ultra-lightweight for Smart TVs.</string>
+    <string name="dialog_done">Done</string>
+</resources>

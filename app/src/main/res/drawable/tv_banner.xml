@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="320dp"
+    android:height="180dp"
+    android:viewportWidth="320"
+    android:viewportHeight="180">
+
+    <!-- Deep obsidian cinema gradient background -->
+    <path android:pathData="M0,0 L320,0 L320,180 L0,180 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endColor="#0B0E14"
+                android:endX="320"
+                android:endY="180"
+                android:startColor="#162136"
+                android:startX="0"
+                android:startY="0"
+                android:type="linear" />
+        </aapt:attr>
+    </path>
+
+    <!-- Subtle warm ambient glow behind book emblem -->
+    <path
+        android:fillAlpha="0.16"
+        android:fillColor="#F5A623"
+        android:pathData="M95,90 m-64,0 a64,64 0,1 1,128 0 a64,64 0,1 1,-128 0" />
+
+    <!-- Subtle decorative geometric border frame -->
+    <path
+        android:pathData="M14,14 L306,14 L306,166 L14,166 Z"
+        android:strokeAlpha="0.22"
+        android:strokeColor="#F5A623"
+        android:strokeWidth="1.5" />
+
+    <!-- Stylized TV frame bezel around open book -->
+    <path
+        android:pathData="M46,42 L144,42 C150.6,42 156,47.4 156,54 L156,118 C156,124.6 150.6,130 144,130 L46,130 C39.4,130 34,124.6 34,118 L34,54 C34,47.4 39.4,42 46,42 Z"
+        android:strokeColor="#F5A623"
+        android:strokeWidth="4.5" />
+
+    <!-- TV stand -->
+    <path
+        android:fillColor="#F5A623"
+        android:pathData="M86,132 L104,132 L104,140 L86,140 Z" />
+    <path
+        android:fillColor="#F5A623"
+        android:pathData="M70,140 L120,140 C122.2,140 124,141.8 124,144 L66,144 C66,141.8 67.8,140 70,140 Z" />
+
+    <!-- Left open book page -->
+    <path
+        android:fillColor="#FFF8E7"
+        android:pathData="M54,60 C68,57 83,61 93,68 L93,114 C82,107 67,104 54,107 Z" />
+
+    <!-- Right open book page -->
+    <path
+        android:fillColor="#FCECD2"
+        android:pathData="M136,60 C122,57 107,61 97,68 L97,114 C108,107 123,104 136,107 Z" />
+
+    <!-- Book text lines on right page -->
+    <path
+        android:fillColor="#D98A1A"
+        android:pathData="M104,76 L128,76 L128,79.5 L104,79.5 Z" />
+    <path
+        android:fillColor="#D98A1A"
+        android:pathData="M104,85 L125,85 L125,88.5 L104,88.5 Z" />
+    <path
+        android:fillColor="#D98A1A"
+        android:pathData="M104,94 L121,94 L121,97.5 L104,97.5 Z" />
+
+    <!-- Bold geometric "TV" + "PDF" vector monogram on right side -->
+    <!-- T -->
+    <path
+        android:fillColor="#F8FAFC"
+        android:pathData="M180,62 L212,62 L212,70 L200,70 L200,104 L192,104 L192,70 L180,70 Z" />
+    <!-- V -->
+    <path
+        android:fillColor="#F8FAFC"
+        android:pathData="M216,62 L225,62 L234,92 L243,62 L252,62 L238,104 L230,104 Z" />
+
+    <!-- Golden accent pill badge for PDF -->
+    <path
+        android:fillColor="#F5A623"
+        android:pathData="M182,114 L286,114 C290.4,114 294,117.6 294,122 L294,132 C294,136.4 290.4,140 286,140 L182,140 C177.6,140 174,136.4 174,132 L174,122 C174,117.6 177.6,114 182,114 Z" />
+
+    <!-- Subtle document indicator bars inside pill -->
+    <path
+        android:fillColor="#0B0E14"
+        android:pathData="M188,123 L214,123 L214,126.5 L188,126.5 Z" />
+    <path
+        android:fillColor="#0B0E14"
+        android:pathData="M188,129 L206,129 L206,132 L188,132 Z" />
+    <path
+        android:fillColor="#0B0E14"
+        android:pathData="M226,124.5 L280,124.5 L280,129.5 L226,129.5 Z" />
+</vector>
