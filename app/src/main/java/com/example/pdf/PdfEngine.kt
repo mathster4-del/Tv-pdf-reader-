@@ -31,6 +31,10 @@ data class OpenedPdfMetadata(
 /**
  * Lightweight, thread-safe PDF rendering engine built exclusively on Android's native
  * [android.graphics.pdf.PdfRenderer] (zero native .so bloat for Smart TVs).
+ *
+ * Includes multi-strategy URI opening (file://, content:// FD, content:// InputStream fallback,
+ * and private local cache fallback) so PDFs from Android TV file managers and Recent Books
+ * open reliably without EACCES or expired grant errors.
  */
 class PdfEngine(private val context: Context) {
 
@@ -50,14 +54,10 @@ class PdfEngine(private val context: Context) {
         renderMutex.withLock {
             runCatching {
                 closeLocked()
-                val pfd = context.contentResolver.openFileDescriptor(uri, "r")
-                    ?: throw IllegalStateException("Unable to open PDF file descriptor.")
-                val renderer = try {
-                    PdfRenderer(pfd)
-                } catch (t: Throwable) {
-                    runCatching { pfd.close() }
-                    throw t
-                }
+
+                val title = queryDisplayName(uri)
+                val (pfd, renderer) = openPdfWithFallbacksLocked(uri)
+
                 if (renderer.pageCount <= 0) {
                     renderer.close()
                     runCatching { pfd.close() }
@@ -68,7 +68,6 @@ class PdfEngine(private val context: Context) {
                 pdfRenderer = renderer
                 currentUri = uri
 
-                val title = queryDisplayName(uri)
                 val thumbPath = renderAndSaveThumbnailLocked(renderer, uri.toString())
 
                 OpenedPdfMetadata(
@@ -79,6 +78,98 @@ class PdfEngine(private val context: Context) {
                 )
             }
         }
+    }
+
+    /**
+     * Attempts multiple ways to open a seekable [ParcelFileDescriptor] for [PdfRenderer]:
+     * 1. For `file://` URIs, open the [File] directly (works once storage permission is granted).
+     * 2. For `content://` URIs, try copying via `openInputStream` to an app-private cache file
+     *    (handles non-seekable streams AND guarantees Recent Books remain readable even if a TV
+     *    file manager's temporary URI grant expires!), falling back to direct `openFileDescriptor`.
+     * 3. If the external URI fails (e.g., expired temporary grant on a Recent Book), fall back
+     *    to our previously cached private copy if present.
+     */
+    private fun openPdfWithFallbacksLocked(uri: Uri): Pair<ParcelFileDescriptor, PdfRenderer> {
+        val cachedFile = getCachedPdfFile(uri.toString())
+        var primaryError: Throwable? = null
+
+        // Strategy A: Direct file:// path
+        if (uri.scheme.equals("file", ignoreCase = true)) {
+            val path = uri.path
+            if (!path.isNullOrBlank()) {
+                val targetFile = File(path)
+                val attempt = runCatching {
+                    val pfd = ParcelFileDescriptor.open(targetFile, ParcelFileDescriptor.MODE_READ_ONLY)
+                    openRendererOrClose(pfd)
+                }
+                if (attempt.isSuccess) return attempt.getOrThrow()
+                primaryError = attempt.exceptionOrNull()
+            }
+        }
+
+        // Strategy B: Copy content:// stream to app-private cache (handles non-seekable TV providers & persists access)
+        if (uri.scheme.equals("content", ignoreCase = true)) {
+            val streamCopyAttempt = runCatching {
+                context.contentResolver.openInputStream(uri)?.use { input ->
+                    val tempFile = File(cachedFile.parentFile, "${cachedFile.name}.tmp")
+                    FileOutputStream(tempFile).use { output ->
+                        input.copyTo(output, bufferSize = 64 * 1024)
+                    }
+                    if (tempFile.length() <= 0L) {
+                        tempFile.delete()
+                        throw IllegalStateException("PDF stream was empty.")
+                    }
+                    if (cachedFile.exists()) cachedFile.delete()
+                    tempFile.renameTo(cachedFile)
+                } ?: throw IllegalStateException("Unable to open PDF input stream.")
+
+                val pfd = ParcelFileDescriptor.open(cachedFile, ParcelFileDescriptor.MODE_READ_ONLY)
+                openRendererOrClose(pfd)
+            }
+            if (streamCopyAttempt.isSuccess) return streamCopyAttempt.getOrThrow()
+            primaryError = streamCopyAttempt.exceptionOrNull()
+        }
+
+        // Strategy C: Direct ContentResolver.openFileDescriptor
+        val directFdAttempt = runCatching {
+            val pfd = context.contentResolver.openFileDescriptor(uri, "r")
+                ?: throw IllegalStateException("Unable to open PDF file descriptor.")
+            openRendererOrClose(pfd)
+        }
+        if (directFdAttempt.isSuccess) return directFdAttempt.getOrThrow()
+        if (primaryError == null) primaryError = directFdAttempt.exceptionOrNull()
+
+        // Strategy D: Previously cached private copy (saves Recent Books if TV provider revoked temporary grant)
+        if (cachedFile.exists() && cachedFile.length() > 0L) {
+            val cachedAttempt = runCatching {
+                val pfd = ParcelFileDescriptor.open(cachedFile, ParcelFileDescriptor.MODE_READ_ONLY)
+                openRendererOrClose(pfd)
+            }
+            if (cachedAttempt.isSuccess) return cachedAttempt.getOrThrow()
+        }
+
+        throw primaryError ?: IllegalStateException("Unable to open PDF document.")
+    }
+
+    private fun openRendererOrClose(pfd: ParcelFileDescriptor): Pair<ParcelFileDescriptor, PdfRenderer> {
+        return try {
+            pfd to PdfRenderer(pfd)
+        } catch (t: Throwable) {
+            runCatching { pfd.close() }
+            throw t
+        }
+    }
+
+    fun deleteCachedCopy(uriString: String) {
+        runCatching {
+            val file = getCachedPdfFile(uriString)
+            if (file.exists()) file.delete()
+        }
+    }
+
+    private fun getCachedPdfFile(uriString: String): File {
+        val cacheDir = File(context.filesDir, CACHED_PDF_DIR).apply { mkdirs() }
+        return File(cacheDir, "${sha256Short(uriString)}.pdf")
     }
 
     suspend fun renderPage(
@@ -221,6 +312,12 @@ class PdfEngine(private val context: Context) {
     }
 
     private fun queryDisplayName(uri: Uri): String {
+        if (uri.scheme.equals("file", ignoreCase = true)) {
+            val fileName = uri.path?.let { File(it).name }
+            if (!fileName.isNullOrBlank()) {
+                return fileName.removeSuffix(".pdf").removeSuffix(".PDF")
+            }
+        }
         runCatching {
             context.contentResolver.query(
                 uri,
@@ -265,6 +362,7 @@ class PdfEngine(private val context: Context) {
 
     companion object {
         private const val THUMBNAIL_DIR = "pdf_thumbs"
+        private const val CACHED_PDF_DIR = "cached_pdfs"
         private const val THUMB_MAX_WIDTH = 420f
         private const val THUMB_MAX_HEIGHT = 580f
         private const val MAX_BITMAP_DIMENSION = 3840

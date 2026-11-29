@@ -45,8 +45,10 @@ import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.FastForward
 import androidx.compose.material.icons.rounded.FastRewind
+import androidx.compose.material.icons.rounded.LockOpen
 import androidx.compose.material.icons.rounded.NavigateBefore
 import androidx.compose.material.icons.rounded.NavigateNext
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material.icons.rounded.ZoomIn
@@ -119,6 +121,8 @@ fun PdfReaderScreen(
     onToggleHud: () -> Unit,
     onHideHud: () -> Unit,
     onHudInteraction: () -> Unit,
+    onRequestStoragePermission: () -> Unit,
+    onRetryOpenDocument: () -> Unit,
     onCloseDocument: () -> Unit
 ) {
     val coroutineScope = rememberCoroutineScope()
@@ -303,7 +307,10 @@ fun PdfReaderScreen(
                 uiState.readerErrorMessage != null -> {
                     ReaderErrorPanel(
                         errorMessage = uiState.readerErrorMessage,
+                        isPermissionError = uiState.isPermissionError,
                         buttonFocusRequester = errorButtonFocusRequester,
+                        onRequestStoragePermission = onRequestStoragePermission,
+                        onRetryOpenDocument = onRetryOpenDocument,
                         onReturnHome = onCloseDocument
                     )
                 }
@@ -699,10 +706,14 @@ private fun HudSectionLabel(
     )
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ReaderErrorPanel(
     errorMessage: String,
+    isPermissionError: Boolean,
     buttonFocusRequester: FocusRequester,
+    onRequestStoragePermission: () -> Unit,
+    onRetryOpenDocument: () -> Unit,
     onReturnHome: () -> Unit
 ) {
     Surface(
@@ -711,7 +722,7 @@ private fun ReaderErrorPanel(
         border = BorderStroke(1.5.dp, ErrorCoral.copy(alpha = 0.6f)),
         modifier = Modifier
             .padding(24.dp)
-            .widthIn(max = 520.dp)
+            .widthIn(max = 620.dp)
             .fillMaxWidth()
     ) {
         Column(
@@ -720,9 +731,9 @@ private fun ReaderErrorPanel(
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Icon(
-                imageVector = Icons.Rounded.ErrorOutline,
+                imageVector = if (isPermissionError) Icons.Rounded.LockOpen else Icons.Rounded.ErrorOutline,
                 contentDescription = null,
-                tint = ErrorCoral,
+                tint = if (isPermissionError) AmberGold else ErrorCoral,
                 modifier = Modifier.size(48.dp)
             )
             Text(
@@ -731,19 +742,60 @@ private fun ReaderErrorPanel(
                 color = TextPrimary
             )
             Text(
-                text = errorMessage.ifBlank { stringResource(R.string.reader_error_generic) },
-                style = MaterialTheme.typography.bodyMedium,
+                text = if (isPermissionError) {
+                    stringResource(R.string.reader_error_permission_hint)
+                } else {
+                    errorMessage.ifBlank { stringResource(R.string.reader_error_generic) }
+                },
+                style = MaterialTheme.typography.bodyLarge,
                 color = TextSecondary
             )
-            Spacer(modifier = Modifier.height(4.dp))
-            TvFocusButton(
-                text = stringResource(R.string.reader_error_return),
-                leadingIcon = Icons.AutoMirrored.Rounded.ArrowBack,
-                onClick = onReturnHome,
-                isPrimary = true,
-                testTag = "reader_error_return_button",
-                modifier = Modifier.focusRequester(buttonFocusRequester)
-            )
+            if (isPermissionError && errorMessage.isNotBlank()) {
+                Text(
+                    text = errorMessage,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = TextMuted
+                )
+            }
+            Spacer(modifier = Modifier.height(6.dp))
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                if (isPermissionError) {
+                    TvFocusButton(
+                        text = stringResource(R.string.storage_grant_permission),
+                        leadingIcon = Icons.Rounded.LockOpen,
+                        onClick = onRequestStoragePermission,
+                        isPrimary = true,
+                        testTag = "reader_error_grant_permission_button",
+                        modifier = Modifier.focusRequester(buttonFocusRequester)
+                    )
+                    TvFocusButton(
+                        text = stringResource(R.string.reader_error_retry),
+                        leadingIcon = Icons.Rounded.Refresh,
+                        onClick = onRetryOpenDocument,
+                        isPrimary = false,
+                        testTag = "reader_error_retry_button"
+                    )
+                    TvFocusButton(
+                        text = stringResource(R.string.reader_error_return),
+                        leadingIcon = Icons.AutoMirrored.Rounded.ArrowBack,
+                        onClick = onReturnHome,
+                        isPrimary = false,
+                        testTag = "reader_error_return_button"
+                    )
+                } else {
+                    TvFocusButton(
+                        text = stringResource(R.string.reader_error_return),
+                        leadingIcon = Icons.AutoMirrored.Rounded.ArrowBack,
+                        onClick = onReturnHome,
+                        isPrimary = true,
+                        testTag = "reader_error_return_button",
+                        modifier = Modifier.focusRequester(buttonFocusRequester)
+                    )
+                }
+            }
         }
     }
 }

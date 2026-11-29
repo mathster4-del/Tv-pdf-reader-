@@ -29,6 +29,7 @@ import androidx.compose.material.icons.rounded.AutoStories
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.MenuBook
+import androidx.compose.material.icons.rounded.SdStorage
 import androidx.compose.material.icons.rounded.SettingsRemote
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -53,6 +54,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.data.DiscoveredPdf
 import com.example.model.RecentDocument
 import com.example.ui.components.RemoteGuideCreditsDialog
 import com.example.ui.components.TvDocumentCard
@@ -74,7 +76,16 @@ import com.example.ui.theme.TextSecondary
 fun HomeScreen(
     recentDocuments: List<RecentDocument>,
     showRemoteGuideDialog: Boolean,
+    showStorageBrowserDialog: Boolean,
+    hasStoragePermission: Boolean,
+    isScanningStorage: Boolean,
+    discoveredPdfs: List<DiscoveredPdf>,
     onOpenPdfPicker: () -> Unit,
+    onOpenStorageBrowser: () -> Unit,
+    onDismissStorageBrowser: () -> Unit,
+    onRequestStoragePermission: () -> Unit,
+    onRescanStorage: () -> Unit,
+    onSelectDiscoveredPdf: (DiscoveredPdf) -> Unit,
     onOpenRecentDocument: (RecentDocument) -> Unit,
     onRemoveRecentDocument: (RecentDocument) -> Unit,
     onToggleRemoteGuide: (Boolean) -> Unit
@@ -90,7 +101,6 @@ fun HomeScreen(
             .fillMaxSize()
             .background(ObsidianBg)
             .drawBehind {
-                // Soft living-room radial spotlight backdrop
                 drawRect(
                     brush = Brush.radialGradient(
                         colors = listOf(ObsidianSpotlight, ObsidianBg),
@@ -127,7 +137,6 @@ fun HomeScreen(
                 .fillMaxSize()
                 .testTag("home_document_grid")
         ) {
-            // Top Brand Bar & Primary Open PDF CTA
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Column(verticalArrangement = Arrangement.spacedBy(if (isWideTv) 22.dp else 16.dp)) {
                     TopBrandHeader(
@@ -138,20 +147,17 @@ fun HomeScreen(
                     OpenPdfActionBanner(
                         isWideTv = isWideTv,
                         focusRequester = openButtonFocusRequester,
-                        onOpenPdfPicker = onOpenPdfPicker
+                        onOpenPdfPicker = onOpenPdfPicker,
+                        onOpenStorageBrowser = onOpenStorageBrowser
                     )
                 }
             }
 
             if (recentDocuments.isEmpty()) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
-                    EmptyLibraryHeroCard(
-                        isWideTv = isWideTv,
-                        onOpenPdfPicker = onOpenPdfPicker
-                    )
+                    EmptyLibraryHeroCard(isWideTv = isWideTv)
                 }
             } else {
-                // Section Header for Recent Books & Documents
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     Row(
                         modifier = Modifier
@@ -192,7 +198,6 @@ fun HomeScreen(
                     }
                 }
 
-                // Recent Books Grid Cards
                 items(
                     items = recentDocuments,
                     key = { it.uri }
@@ -205,7 +210,6 @@ fun HomeScreen(
                 }
             }
 
-            // Footer Creator Attribution Bar (Garvit Gupta)
             item(span = { GridItemSpan(maxLineSpan) }) {
                 CreatorCreditFooter()
             }
@@ -215,6 +219,18 @@ fun HomeScreen(
     if (showRemoteGuideDialog) {
         RemoteGuideCreditsDialog(
             onDismiss = { onToggleRemoteGuide(false) }
+        )
+    }
+
+    if (showStorageBrowserDialog) {
+        StorageBrowserDialog(
+            hasStoragePermission = hasStoragePermission,
+            isScanning = isScanningStorage,
+            discoveredPdfs = discoveredPdfs,
+            onRequestStoragePermission = onRequestStoragePermission,
+            onRescan = onRescanStorage,
+            onSelectPdf = onSelectDiscoveredPdf,
+            onDismiss = onDismissStorageBrowser
         )
     }
 }
@@ -302,7 +318,8 @@ private fun TopBrandHeader(
 private fun OpenPdfActionBanner(
     isWideTv: Boolean,
     focusRequester: FocusRequester,
-    onOpenPdfPicker: () -> Unit
+    onOpenPdfPicker: () -> Unit,
+    onOpenStorageBrowser: () -> Unit
 ) {
     Surface(
         shape = RoundedCornerShape(22.dp),
@@ -318,23 +335,35 @@ private fun OpenPdfActionBanner(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                TvFocusButton(
-                    text = stringResource(R.string.open_pdf_file),
-                    subtitle = stringResource(R.string.open_pdf_subtitle),
-                    leadingIcon = Icons.Rounded.FolderOpen,
-                    onClick = onOpenPdfPicker,
-                    isPrimary = true,
-                    testTag = "open_pdf_button",
-                    contentPadding = PaddingValues(horizontal = 28.dp, vertical = 16.dp),
-                    modifier = Modifier.focusRequester(focusRequester)
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    TvFocusButton(
+                        text = stringResource(R.string.browse_tv_storage),
+                        subtitle = stringResource(R.string.browse_tv_storage_subtitle),
+                        leadingIcon = Icons.Rounded.SdStorage,
+                        onClick = onOpenStorageBrowser,
+                        isPrimary = true,
+                        testTag = "browse_tv_storage_button",
+                        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 16.dp),
+                        modifier = Modifier.focusRequester(focusRequester)
+                    )
 
-                Spacer(modifier = Modifier.width(24.dp))
+                    TvFocusButton(
+                        text = stringResource(R.string.open_pdf_file),
+                        subtitle = stringResource(R.string.open_pdf_subtitle),
+                        leadingIcon = Icons.Rounded.FolderOpen,
+                        onClick = onOpenPdfPicker,
+                        isPrimary = false,
+                        testTag = "open_pdf_button",
+                        contentPadding = PaddingValues(horizontal = 22.dp, vertical = 16.dp)
+                    )
+                }
 
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     RemoteHintPill(key = "◄ ►", label = "Pages")
                     RemoteHintPill(key = "OK", label = "HUD")
-                    RemoteHintPill(key = "BACK", label = "Save & Exit")
                 }
             }
         } else {
@@ -345,15 +374,24 @@ private fun OpenPdfActionBanner(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 TvFocusButton(
+                    text = stringResource(R.string.browse_tv_storage),
+                    subtitle = stringResource(R.string.browse_tv_storage_subtitle),
+                    leadingIcon = Icons.Rounded.SdStorage,
+                    onClick = onOpenStorageBrowser,
+                    isPrimary = true,
+                    testTag = "browse_tv_storage_button",
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .focusRequester(focusRequester)
+                )
+                TvFocusButton(
                     text = stringResource(R.string.open_pdf_file),
                     subtitle = stringResource(R.string.open_pdf_subtitle),
                     leadingIcon = Icons.Rounded.FolderOpen,
                     onClick = onOpenPdfPicker,
-                    isPrimary = true,
+                    isPrimary = false,
                     testTag = "open_pdf_button",
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .focusRequester(focusRequester)
+                    modifier = Modifier.fillMaxWidth()
                 )
             }
         }
@@ -362,8 +400,7 @@ private fun OpenPdfActionBanner(
 
 @Composable
 private fun EmptyLibraryHeroCard(
-    isWideTv: Boolean,
-    onOpenPdfPicker: () -> Unit
+    isWideTv: Boolean
 ) {
     Surface(
         shape = RoundedCornerShape(24.dp),

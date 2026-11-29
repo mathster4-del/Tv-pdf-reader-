@@ -5,7 +5,9 @@ import android.graphics.Bitmap
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.data.DiscoveredPdf
 import com.example.data.DocumentRepository
+import com.example.data.StorageHelper
 import com.example.model.AppScreen
 import com.example.model.AutoTurnInterval
 import com.example.model.ReadingMode
@@ -24,6 +26,10 @@ data class TvPdfUiState(
     val screen: AppScreen = AppScreen.Home,
     val recentDocuments: List<RecentDocument> = emptyList(),
     val showRemoteGuideDialog: Boolean = false,
+    val showStorageBrowserDialog: Boolean = false,
+    val hasStoragePermission: Boolean = false,
+    val isScanningStorage: Boolean = false,
+    val discoveredPdfs: List<DiscoveredPdf> = emptyList(),
     val homeErrorMessage: String? = null,
 
     // Active Reader state
@@ -35,6 +41,7 @@ data class TvPdfUiState(
     val isOpeningDocument: Boolean = false,
     val isRenderingPage: Boolean = false,
     val readerErrorMessage: String? = null,
+    val isPermissionError: Boolean = false,
 
     // Reading Preferences & HUD
     val isHudVisible: Boolean = false,
@@ -50,10 +57,13 @@ data class TvPdfUiState(
 
 class TvPdfViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val repository = DocumentRepository(application.applicationContext)
-    private val pdfEngine = PdfEngine(application.applicationContext)
+    private val appContext = application.applicationContext
+    private val repository = DocumentRepository(appContext)
+    private val pdfEngine = PdfEngine(appContext)
 
-    private val _uiState = MutableStateFlow(TvPdfUiState())
+    private val _uiState = MutableStateFlow(
+        TvPdfUiState(hasStoragePermission = StorageHelper.hasStorageReadPermission(appContext))
+    )
     val uiState: StateFlow<TvPdfUiState> = _uiState.asStateFlow()
 
     private var viewportWidthPx: Int = 1920
@@ -64,6 +74,7 @@ class TvPdfViewModel(application: Application) : AndroidViewModel(application) {
     private var hudAutoHideJob: Job? = null
     private var autoTurnJob: Job? = null
     private var hintDismissJob: Job? = null
+    private var scanJob: Job? = null
 
     init {
         viewModelScope.launch {
@@ -84,12 +95,69 @@ class TvPdfViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun refreshStoragePermissionState() {
+        val granted = StorageHelper.hasStorageReadPermission(appContext)
+        val previous = _uiState.value
+        _uiState.update { it.copy(hasStoragePermission = granted) }
+
+        if (granted) {
+            if (previous.showStorageBrowserDialog && (previous.discoveredPdfs.isEmpty() || !previous.hasStoragePermission)) {
+                rescanStorage()
+            }
+            if (previous.screen == AppScreen.Reader && previous.isPermissionError && previous.activeUri != null) {
+                openDocument(previous.activeUri)
+            }
+        }
+    }
+
+    fun openStorageBrowser() {
+        val granted = StorageHelper.hasStorageReadPermission(appContext)
+        _uiState.update {
+            it.copy(
+                showStorageBrowserDialog = true,
+                hasStoragePermission = granted
+            )
+        }
+        if (granted) {
+            rescanStorage()
+        }
+    }
+
+    fun dismissStorageBrowser() {
+        scanJob?.cancel()
+        _uiState.update {
+            it.copy(
+                showStorageBrowserDialog = false,
+                isScanningStorage = false
+            )
+        }
+    }
+
+    fun rescanStorage() {
+        val granted = StorageHelper.hasStorageReadPermission(appContext)
+        _uiState.update { it.copy(hasStoragePermission = granted) }
+        if (!granted) return
+
+        scanJob?.cancel()
+        scanJob = viewModelScope.launch {
+            _uiState.update { it.copy(isScanningStorage = true) }
+            val pdfs = StorageHelper.scanDevicePdfs()
+            _uiState.update {
+                it.copy(
+                    discoveredPdfs = pdfs,
+                    isScanningStorage = false
+                )
+            }
+        }
+    }
+
     fun openDocument(uri: Uri) {
         viewModelScope.launch {
             cancelReaderTimers()
             _uiState.update {
                 it.copy(
                     screen = AppScreen.Reader,
+                    showStorageBrowserDialog = false,
                     activeUri = uri,
                     activeTitle = "",
                     currentPage = 0,
@@ -98,6 +166,7 @@ class TvPdfViewModel(application: Application) : AndroidViewModel(application) {
                     isOpeningDocument = true,
                     isRenderingPage = true,
                     readerErrorMessage = null,
+                    isPermissionError = false,
                     homeErrorMessage = null,
                     isHudVisible = false,
                     showInitialHint = true
@@ -127,7 +196,8 @@ class TvPdfViewModel(application: Application) : AndroidViewModel(application) {
                         currentPage = startPage,
                         totalPages = meta.pageCount,
                         isOpeningDocument = false,
-                        readerErrorMessage = null
+                        readerErrorMessage = null,
+                        isPermissionError = false
                     )
                 }
 
@@ -135,16 +205,28 @@ class TvPdfViewModel(application: Application) : AndroidViewModel(application) {
                 scheduleInitialHintDismiss()
                 restartAutoTurnTimer()
             }.onFailure { error ->
+                val msg = error.localizedMessage
+                    ?: "Unable to open PDF file. Permission may have been revoked."
+                val looksLikePermission = error is SecurityException ||
+                    msg.contains("EACCES", ignoreCase = true) ||
+                    msg.contains("Permission denied", ignoreCase = true) ||
+                    msg.contains("Permission Denial", ignoreCase = true)
+
                 _uiState.update {
                     it.copy(
                         isOpeningDocument = false,
                         isRenderingPage = false,
-                        readerErrorMessage = error.localizedMessage
-                            ?: "Unable to open PDF file. Permission may have been revoked."
+                        readerErrorMessage = msg,
+                        isPermissionError = looksLikePermission
                     )
                 }
             }
         }
+    }
+
+    fun retryActiveDocument() {
+        val uri = _uiState.value.activeUri ?: return
+        openDocument(uri)
     }
 
     fun closeDocument() {
@@ -166,6 +248,7 @@ class TvPdfViewModel(application: Application) : AndroidViewModel(application) {
                 isOpeningDocument = false,
                 isRenderingPage = false,
                 readerErrorMessage = null,
+                isPermissionError = false,
                 autoTurnSecondsRemaining = 0
             )
         }
@@ -181,6 +264,7 @@ class TvPdfViewModel(application: Application) : AndroidViewModel(application) {
     fun removeRecentDocument(uri: String) {
         viewModelScope.launch {
             repository.removeRecentDocument(uri)
+            pdfEngine.deleteCachedCopy(uri)
         }
     }
 
@@ -324,7 +408,6 @@ class TvPdfViewModel(application: Application) : AndroidViewModel(application) {
                 }
             }
 
-            // Pre-render adjacent pages in background so TV remote page flips feel instant
             prefetchJob = launch {
                 if (targetPage + 1 < state.totalPages) {
                     pdfEngine.prefetchPage(targetPage + 1, w, h, targetZoom)
@@ -401,6 +484,7 @@ class TvPdfViewModel(application: Application) : AndroidViewModel(application) {
         cancelReaderTimers()
         renderJob?.cancel()
         prefetchJob?.cancel()
+        scanJob?.cancel()
         viewModelScope.launch {
             pdfEngine.close()
         }

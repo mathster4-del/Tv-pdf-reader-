@@ -6,17 +6,29 @@
 
     <!-- Home Screen -->
     <string name="open_pdf_file">Open PDF File</string>
-    <string name="open_pdf_subtitle">Browse storage, Downloads, USB or wireless folders</string>
+    <string name="open_pdf_subtitle">System document picker</string>
+    <string name="browse_tv_storage">Browse TV Storage</string>
+    <string name="browse_tv_storage_subtitle">Downloads, internal &amp; USB drives</string>
     <string name="recent_documents_title">Recent Books &amp; Documents</string>
     <string name="recent_count_format">%1$d saved</string>
     <string name="empty_library_title">Your Living Room Library Awaits</string>
-    <string name="empty_library_body">Press OK on Open PDF File to browse PDFs stored on your TV, Downloads, USB drive, or wireless transfer folder. Your reading progress and thumbnails save automatically.</string>
+    <string name="empty_library_body">Press OK on Browse TV Storage to find every PDF in Downloads, internal storage, or USB drives—or use Open PDF File for the system picker. Your page progress saves automatically.</string>
     <string name="page_progress_format">Page %1$d / %2$d</string>
     <string name="percent_complete_format">%1$d%%</string>
     <string name="remove_recent_cd">Remove from recent list</string>
     <string name="open_document_cd">Open %1$s</string>
     <string name="hero_illustration_cd">Dark living room TV displaying an illuminated open book</string>
     <string name="pdf_thumbnail_cd">First page preview of %1$s</string>
+
+    <!-- TV Storage Browser Dialog -->
+    <string name="storage_browser_title">TV Storage &amp; USB PDFs</string>
+    <string name="storage_browser_scanning">Scanning TV storage and USB drives for PDFs…</string>
+    <string name="storage_browser_empty">No PDF files found in internal storage, Downloads, or USB drives yet. Transfer a PDF via USB or Send Files to TV, then press Rescan.</string>
+    <string name="storage_browser_permission_title">Storage Permission Needed</string>
+    <string name="storage_browser_permission_body">Allow storage access so TV PDF Reader can list and open PDFs from Downloads, internal storage, USB drives, and TV file managers without EACCES errors.</string>
+    <string name="storage_grant_permission">Grant Storage Access</string>
+    <string name="storage_rescan">Rescan</string>
+    <string name="storage_found_count">%1$d PDFs found</string>
 
     <!-- Reader Screen & HUD -->
     <string name="reader_page_counter">Page %1$d of %2$d</string>
@@ -25,6 +37,8 @@
     <string name="reader_loading_page">Rendering page…</string>
     <string name="reader_error_title">Could Not Open Document</string>
     <string name="reader_error_generic">This PDF could not be accessed. It may have been moved or permission was revoked.</string>
+    <string name="reader_error_permission_hint">Android TV blocked direct file access (EACCES). Press Grant Storage Access below, enable Files/Storage permission in TV Settings, and the PDF will reopen automatically.</string>
+    <string name="reader_error_retry">Retry Opening</string>
     <string name="reader_error_return">Return to Library</string>
     <string name="reader_pdf_page_cd">PDF page %1$d of %2$d</string>
 
